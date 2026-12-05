@@ -1,0 +1,136 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Get a free hosted Postgres database in seconds: `npx create-db`
+
+generator client {
+  provider = "prisma-client"
+  output   = "../generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum FriendsStatus{
+  accepted
+  rejected
+  pending
+}
+
+enum QuestionSign{
+  PLUS
+  MINUS
+  DIVIDE
+  MULTIPLICATON
+}
+
+enum GameMemberStatus {
+  WON
+  LOST
+}
+
+enum GameStatus {
+  RUNNING
+  SEARCHING_FOR_PLAYER
+  OVER
+}
+
+
+model User {
+
+  id          String    @id @default(uuid())
+  email       String    @unique
+  password    String    //hash
+  username    String    @unique
+
+  rating          UserRating?
+  gameMember      GameMember[]
+  answers      QuestionAnswer[]
+
+  receiver            Friends[]     @relation("receiver")  
+  sender              Friends[]     @relation("sender")
+}
+
+model Game {
+
+  id    String      @id   @default(uuid())
+  timelimit    Int    //60sec
+  startedAt     DateTime
+  endsAt        DateTime
+  status         GameStatus
+
+  gameMember      GameMember[]
+  questions        Question[]
+  answers      QuestionAnswer[]
+
+
+}
+
+
+model Question {
+  id       String     @id    @default(uuid())
+  gameId    String  
+  game        Game        @relation(references: [id], fields: [gameId])
+
+  systemanswer      Int
+  operation1        Int
+  operation2        Int
+  
+  sign          QuestionSign
+
+  answers      QuestionAnswer[]
+}
+
+
+model QuestionAnswer {
+
+  id    String     @id  @default(uuid())
+  questionId    String    
+  question      Question    @relation(references: [id], fields: [questionId])
+
+  answer     Int
+  gameid    String
+  game        Game          @relation(references: [id], fields: [gameid])
+
+  userid    String
+  user      User      @relation(references: [id], fields: [userid])
+}
+
+
+model GameMember {
+  id        String      @id   @default(uuid())
+
+  status      GameMemberStatus 
+
+  gameId    String
+  game      Game      @relation(references: [id], fields: [gameId])
+
+  userId    String
+  user      User      @relation(references: [id], fields: [userId])
+}
+
+
+model UserRating{
+  id      String      @id     @default(uuid())
+  userId    String    @unique
+  rating      Int     //+5 or -5
+
+  user   User      @relation(references: [id], fields: [userId])
+
+}
+
+
+
+model Friends {
+  id      String        @id     @default(uuid())
+
+  status    FriendsStatus      @default(pending)
+
+
+  receiverId      String
+  receiver        User      @relation("receiver", references: [id], fields: [receiverId])
+
+  senderId        String    
+  sender          User      @relation("sender", references: [id], fields: [senderId])
+}
